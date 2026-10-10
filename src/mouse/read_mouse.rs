@@ -1,0 +1,78 @@
+use super::protocol::{
+    FRAME_LENGTH, PID_WIRED, PID_WIRELESS, Status, Transport, VENDOR_ID, VENDOR_USAGE_PAGE,
+    battery_query, frame, parse_status,
+};
+use hidapi::{HidApi, HidDevice};
+use thiserror::Error;
+
+const READ_TIMEOUT_MS: i32 = 100;
+const MAX_READS: usize = 8;
+
+#[derive(Debug, Error)]
+pub enum Error {
+    #[error("hidapi: {0}")]
+    Hid(#[from] hidapi::HidError),
+    #[error("mouse did not answer the status query after {0} reads")]
+    NoReply(usize),
+    #[error(
+        "no mouse found (0738:{PID_WIRED:04x} wired or 0738:{PID_WIRELESS:04x} dongle, usage page {VENDOR_USAGE_PAGE:04x})"
+    )]
+    NotFound,
+}
+
+pub struct Mouse {
+    device: HidDevice,
+    transport: Transport,
+}
+
+impl Mouse {
+    pub fn transport(&self) -> Transport {
+        self.transport
+    }
+
+    pub fn status(&self) -> Result<Status, Error> {
+        self.device.write(&frame(&battery_query()))?;
+
+        let mut buf = [0; FRAME_LENGTH];
+        for _ in 1..=MAX_READS {
+            let n = self.device.read_timeout(&mut buf, READ_TIMEOUT_MS)?;
+            if let Some(Status) = parse_status(&buf[..n]) {
+                return Ok(Status);
+            }
+        }
+        Err(Error::NoReply(MAX_READS))
+    }
+
+    fn from_info(info: &hidapi::DeviceInfo, api: &HidApi) -> Result<Self, Error> {
+        Ok(Mouse {
+            device: info.open_device(api)?,
+            transport: if info.product_id() == PID_WIRED {
+                Transport::Wired
+            } else {
+                Transport::Wireless
+            },
+        })
+    }
+}
+
+pub fn open_all(api: &HidApi) -> Result<Vec<Mouse>, Error> {
+    let mut infos: Vec<hidapi::DeviceInfo> = api
+        .device_list()
+        .filter(|d| {
+            d.vendor_id() == VENDOR_ID
+                && (d.product_id() == PID_WIRED || d.product_id() == PID_WIRELESS)
+                && d.usage_page() == VENDOR_USAGE_PAGE
+        })
+        .cloned()
+        .collect();
+    infos.sort_by_key(|d| (d.product_id() != PID_WIRED) as u8);
+
+    infos
+        .iter()
+        .map(|info| Mouse::from_info(info, api))
+        .collect()
+}
+
+pub fn open(api: &HidApi) -> Result<Mouse, Error> {
+    open_all(api)?.into_iter().next().ok_or(Error::NotFound)
+}
