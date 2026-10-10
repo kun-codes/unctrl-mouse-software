@@ -50,7 +50,7 @@ fn checksum(bytes: &[u8]) -> u8 {
     for &byte in bytes {
         sum = sum.wrapping_add(byte);
     }
-    !sum;
+    !sum
 }
 
 fn battery_query() -> [u8; PAYLOAD_LENGTH] {
