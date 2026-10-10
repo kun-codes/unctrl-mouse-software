@@ -1,6 +1,6 @@
 use super::protocol::{
-    FRAME_LENGTH, PID_WIRED, PID_WIRELESS, Status, Transport, VENDOR_ID, VENDOR_USAGE_PAGE,
-    battery_query, frame, parse_status,
+    battery_query, frame, parse_status, FRAME_LENGTH, PAYLOAD_LENGTH, PID_WIRED, PID_WIRELESS,
+    Status, Transport, VENDOR_ID, VENDOR_USAGE_PAGE,
 };
 use hidapi::{HidApi, HidDevice};
 use thiserror::Error;
@@ -41,6 +41,10 @@ impl Mouse {
             }
         }
         Err(Error::NoReply(MAX_READS))
+    }
+
+    pub fn send_payload(&self, payload: &[u8; PAYLOAD_LENGTH]) -> Result<usize, hidapi::HidError> {
+        self.device.write(&frame(payload))
     }
 
     fn from_info(info: &hidapi::DeviceInfo, api: &HidApi) -> Result<Self, Error> {
