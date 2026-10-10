@@ -50,18 +50,6 @@ impl Status {
     }
 }
 
-impl Status {
-    pub fn is_online(&self) -> bool {
-        self.battery_percentage != 0
-    }
-
-    /// mouse doesn't report if mouse is charging in wireless mode
-    /// although we can infer that mouse is getting charged in wired mode
-    pub fn is_charging(&self) -> bool {
-        self.transport == Transport::Wired && self.battery_percentage < 100
-    }
-}
-
 /// returns 1's complement of the sum of first 31 bytes. This goes at offset 31 of the payload
 pub fn checksum(bytes: &[u8]) -> u8 {
     let mut sum: u8 = 0;

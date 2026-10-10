@@ -1,6 +1,6 @@
 use super::protocol::{
-    battery_query, frame, parse_status, FRAME_LENGTH, PAYLOAD_LENGTH, PID_WIRED, PID_WIRELESS,
-    Status, Transport, VENDOR_ID, VENDOR_USAGE_PAGE,
+    FRAME_LENGTH, PAYLOAD_LENGTH, PID_WIRED, PID_WIRELESS, Status, VENDOR_ID, VENDOR_USAGE_PAGE,
+    battery_query, frame, parse_status,
 };
 use hidapi::{HidApi, HidDevice};
 use thiserror::Error;
@@ -22,14 +22,9 @@ pub enum Error {
 
 pub struct Mouse {
     device: HidDevice,
-    transport: Transport,
 }
 
 impl Mouse {
-    pub fn transport(&self) -> Transport {
-        self.transport
-    }
-
     pub fn status(&self) -> Result<Status, Error> {
         self.device.write(&frame(&battery_query()))?;
 
@@ -50,11 +45,6 @@ impl Mouse {
     fn from_info(info: &hidapi::DeviceInfo, api: &HidApi) -> Result<Self, Error> {
         Ok(Mouse {
             device: info.open_device(api)?,
-            transport: if info.product_id() == PID_WIRED {
-                Transport::Wired
-            } else {
-                Transport::Wireless
-            },
         })
     }
 }
