@@ -5,7 +5,7 @@ pub const PID_WIRED: u16 = 0xA09F;
 pub const VENDOR_USAGE_PAGE: u16 = 0xFF00;
 const REPORT_ID: u8 = 0x00;
 
-const PAYLOAD_LENGTH: usize = 32;
+pub const PAYLOAD_LENGTH: usize = 32;
 pub const FRAME_LENGTH: usize = PAYLOAD_LENGTH + 1;
 
 /// replies start with these 4 bytes
@@ -44,7 +44,7 @@ impl Status {
 }
 
 /// returns 1's complement of the sum of first 31 bytes. This goes at offset 31 of the payload
-fn checksum(bytes: &[u8]) -> u8 {
+pub fn checksum(bytes: &[u8]) -> u8 {
     let mut sum: u8 = 0;
 
     for &byte in bytes {

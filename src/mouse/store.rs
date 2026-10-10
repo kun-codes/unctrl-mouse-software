@@ -6,18 +6,18 @@ const PREFIX_NAME: &str = "unctrl";
 const FILE_NAME: &str = "settings.toml";
 
 #[derive(Serialize, Deserialize, Debug)]
-enum LiftOffDistance {
+pub enum LiftOffDistance {
     MM1,
     MM2,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-struct Settings {
-    lift_off_distance: LiftOffDistance,
-    deep_sleep: bool,
-    motion_sync: bool,
-    jitter: bool,
-    dpi_stages: [u32; 6],
+pub struct Settings {
+    pub lift_off_distance: LiftOffDistance,
+    pub deep_sleep: bool,
+    pub motion_sync: bool,
+    pub jitter: bool,
+    pub dpi_stages: [u32; 6],
 }
 
 impl Default for Settings {
