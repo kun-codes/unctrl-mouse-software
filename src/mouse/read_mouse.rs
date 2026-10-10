@@ -35,9 +35,9 @@ impl Mouse {
 
         let mut buf = [0; FRAME_LENGTH];
         for _ in 1..=MAX_READS {
-            let n = self.device.read_timeout(&mut buf, READ_TIMEOUT_MS)?;
-            if let Some(Status) = parse_status(&buf[..n]) {
-                return Ok(Status);
+            let bytes_read = self.device.read_timeout(&mut buf, READ_TIMEOUT_MS)?;
+            if let Some(status) = parse_status(&buf[..bytes_read]) {
+                return Ok(status);
             }
         }
         Err(Error::NoReply(MAX_READS))
@@ -58,14 +58,14 @@ impl Mouse {
 pub fn open_all(api: &HidApi) -> Result<Vec<Mouse>, Error> {
     let mut infos: Vec<hidapi::DeviceInfo> = api
         .device_list()
-        .filter(|d| {
-            d.vendor_id() == VENDOR_ID
-                && (d.product_id() == PID_WIRED || d.product_id() == PID_WIRELESS)
-                && d.usage_page() == VENDOR_USAGE_PAGE
+        .filter(|device| {
+            device.vendor_id() == VENDOR_ID
+                && (device.product_id() == PID_WIRED || device.product_id() == PID_WIRELESS)
+                && device.usage_page() == VENDOR_USAGE_PAGE
         })
         .cloned()
         .collect();
-    infos.sort_by_key(|d| (d.product_id() != PID_WIRED) as u8);
+    infos.sort_by_key(|device| (device.product_id() != PID_WIRED) as u8);
 
     infos
         .iter()
