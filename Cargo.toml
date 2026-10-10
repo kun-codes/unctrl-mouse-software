@@ -5,3 +5,6 @@ edition = "2024"
 
 [dependencies]
 hidapi = "2.6.7"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.1.8"
+xdg = "3.0.0"
