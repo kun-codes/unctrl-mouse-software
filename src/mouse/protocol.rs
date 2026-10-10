@@ -16,7 +16,6 @@ const TAIL_CONSTANTS: [u8; 3] = [0x06, 0x03, 0x03];
 const MODE_WIRELESS: u8 = 0x01;
 const MODE_WIRED: u8 = 0x44;
 
-
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Transport {
     Wireless,
@@ -28,7 +27,27 @@ pub struct Status {
     pub battery_percentage: u8,
     pub transport: Transport,
     pub dpi_stage: u8,
-    pub polling_rate: u32
+    pub polling_rate: u32,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Charging {
+    /// wired mode and battery below 100% means that mouse is being charged
+    Yes,
+    /// wired mode at full battery
+    Full,
+    /// wireless mode means cannot say as mouse doesn't report it back
+    Unavailable,
+}
+
+impl Status {
+    pub fn charging(&self) -> Charging {
+        match self.transport {
+            Transport::Wireless => Charging::Unavailable,
+            Transport::Wired if self.battery_percentage >= 100 => Charging::Full,
+            Transport::Wired => Charging::Yes,
+        }
+    }
 }
 
 impl Status {
@@ -93,6 +112,6 @@ pub fn parse_status(reply: &[u8]) -> Option<Status> {
         battery_percentage: reply[4],
         transport,
         dpi_stage: reply[6],
-        polling_rate: 1000 / (polling_rate_divisor as u32)
+        polling_rate: 1000 / (polling_rate_divisor as u32),
     })
 }
