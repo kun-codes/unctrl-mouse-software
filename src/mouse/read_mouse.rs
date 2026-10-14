@@ -22,6 +22,13 @@ pub enum Error {
 
 pub struct Mouse {
     device: HidDevice,
+    pid: u16,
+}
+
+impl Mouse {
+    pub fn is_wired(&self) -> bool {
+        self.pid == PID_WIRED
+    }
 }
 
 impl Mouse {
@@ -39,12 +46,25 @@ impl Mouse {
     }
 
     pub fn send_payload(&self, payload: &[u8; PAYLOAD_LENGTH]) -> Result<usize, hidapi::HidError> {
-        self.device.write(&frame(payload))
+        let written = self.device.write(&frame(payload))?;
+        self.drain_echo();
+        Ok(written)
+    }
+
+    fn drain_echo(&self) {
+        let mut buf = [0; FRAME_LENGTH];
+        for _ in 0..3 {
+            match self.device.read_timeout(&mut buf, 20) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+        }
     }
 
     fn from_info(info: &hidapi::DeviceInfo, api: &HidApi) -> Result<Self, Error> {
         Ok(Mouse {
             device: info.open_device(api)?,
+            pid: info.product_id(),
         })
     }
 }
