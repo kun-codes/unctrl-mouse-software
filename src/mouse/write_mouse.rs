@@ -2,12 +2,13 @@ use std::thread;
 use std::time::Duration;
 use thiserror::Error;
 
-use super::protocol::{checksum, PAYLOAD_LENGTH};
+use super::protocol::{PAYLOAD_LENGTH, checksum};
 use super::read_mouse::Mouse;
 use super::store::Settings;
 
 const FLOW_GAP: Duration = Duration::from_millis(300);
-const VERIFY_DELAY: Duration = Duration::from_millis(2000);
+const VERIFY_DELAY: Duration = Duration::from_millis(300);
+const VERIFY_READS: usize = 7;
 const MAX_APPLIES: usize = 2;
 
 const START_PAYLOAD: [u8; 3] = [0x00, 0xAA, 0x55];
@@ -73,12 +74,14 @@ pub fn apply_settings(
             thread::sleep(FLOW_GAP);
         }
 
-        thread::sleep(VERIFY_DELAY);
-        match mouse.status() {
-            Ok(st) if st.dpi_stage == stage && st.polling_rate == polling_rate => {
-                return Ok(());
+        for _ in 0..VERIFY_READS {
+            thread::sleep(VERIFY_DELAY);
+            match mouse.status() {
+                Ok(st) if st.dpi_stage == stage && st.polling_rate == polling_rate => {
+                    return Ok(());
+                }
+                _ => {}
             }
-            _ => {}
         }
     }
     Err(Error::VerifyFailed(MAX_APPLIES))

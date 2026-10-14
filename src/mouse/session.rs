@@ -27,7 +27,8 @@ pub enum Error {
 const HANDOVER_ROUNDS: usize = 3;
 const HANDOVER_PAUSE: Duration = Duration::from_millis(1500);
 
-const SETTLE_READS: usize = 2;
+const SETTLE_PAUSE: Duration = Duration::from_millis(200);
+const SETTLE_STEPS: usize = 10;
 
 /// Reads the connection's live status (spec §5/§9.8): the status bytes lag one
 /// apply, and a mouse crossing transports (cable pulled) briefly reports 0% on
@@ -129,8 +130,8 @@ pub fn apply(
 
 fn settled_status(mouse: &Mouse) -> Result<Status, Error> {
     let mut previous = mouse.status()?;
-    for _ in 0..SETTLE_READS {
-        std::thread::sleep(Duration::from_millis(1000));
+    for _ in 0..SETTLE_STEPS {
+        std::thread::sleep(SETTLE_PAUSE);
         let current = mouse.status()?;
         if current.polling_rate == previous.polling_rate && current.battery_percentage != 0 {
             return Ok(current);
