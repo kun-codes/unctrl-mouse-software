@@ -60,7 +60,7 @@ fn refresh_once(slots: &SharedMouse) -> Result<Status, Error> {
         .as_ref()
         .and_then(|mouse| mouse.status().ok());
 
-    for status in [wired.clone(), wireless.clone()] {
+    for status in [wired, wireless] {
         if let Some(status) = status
             && status.battery_percentage > 0
         {
