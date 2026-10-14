@@ -22,7 +22,7 @@ pub enum Transport {
     Wired,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Status {
     pub battery_percentage: u8,
     pub transport: Transport,
