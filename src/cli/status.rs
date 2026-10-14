@@ -3,18 +3,15 @@ use std::process::ExitCode;
 use crate::mouse::protocol::Transport;
 use crate::mouse::store::{self};
 
-use super::{connect, fail};
+use super::fail;
+use crate::mouse::session::{self, SharedMouse};
 
-pub fn run() -> ExitCode {
-    let mouse = match connect() {
-        Ok(mouse) => mouse,
-        Err(e) => return fail(e),
-    };
+pub fn run(mouse: &SharedMouse) -> ExitCode {
     let settings = match store::load_settings() {
         Ok(settings) => settings,
         Err(e) => return fail(e),
     };
-    let status = match mouse.status() {
+    let status = match session::refresh(mouse) {
         Ok(status) => status,
         Err(e) => return fail(e),
     };

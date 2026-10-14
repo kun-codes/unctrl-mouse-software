@@ -1,10 +1,10 @@
 use clap::Subcommand;
 use std::process::ExitCode;
 
-use crate::mouse::store;
-use crate::mouse::store::Settings;
+use crate::mouse::session::{self, SharedMouse};
+use crate::mouse::store::{self};
 
-use super::{connect, fail};
+use super::fail;
 
 #[derive(Subcommand)]
 pub enum Setting {
@@ -24,16 +24,12 @@ pub enum Setting {
     Level { level: u8 },
 }
 
-pub fn run(setting: Setting) -> ExitCode {
-    let mouse = match connect() {
-        Ok(mouse) => mouse,
-        Err(e) => return fail(e),
-    };
+pub fn run(mouse: &SharedMouse, setting: Setting) -> ExitCode {
     let mut settings = match store::load_settings() {
         Ok(settings) => settings,
         Err(e) => return fail(e),
     };
-    let current = match mouse.status() {
+    let current = match session::refresh(mouse) {
         Ok(current) => current,
         Err(e) => return fail(e),
     };
@@ -101,18 +97,8 @@ pub fn run(setting: Setting) -> ExitCode {
     if file_owned && let Err(e) = store::save_settings(&settings) {
         return fail(e);
     }
-    push(&mouse, &settings, stage, poll, what)
-}
-
-fn push(
-    mouse: &crate::mouse::read_mouse::Mouse,
-    settings: &Settings,
-    stage: u8,
-    poll: u32,
-    what: String,
-) -> ExitCode {
-    match crate::mouse::write_mouse::apply_settings(mouse, settings, stage, poll) {
-        Ok(()) => {
+    match session::apply(mouse, &settings, stage, poll) {
+        Ok(_) => {
             println!("{what}");
             ExitCode::SUCCESS
         }

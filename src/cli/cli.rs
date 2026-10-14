@@ -1,11 +1,12 @@
 use clap::{Parser, Subcommand};
 use std::fmt::Display;
 use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
 
 mod set;
 mod status;
 
-use crate::mouse::read_mouse::Mouse;
+use crate::mouse::session::{self, SharedMouse};
 
 #[derive(Parser)]
 #[command(
@@ -33,15 +34,12 @@ enum Command {
 pub fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    match cli.command {
-        Command::Status => status::run(),
-        Command::Set { setting } => set::run(setting),
-    }
-}
+    let mouse: SharedMouse = Arc::new(Mutex::new(session::Slots::default()));
 
-fn connect() -> Result<Mouse, String> {
-    let api = hidapi::HidApi::new().map_err(|e| e.to_string())?;
-    crate::mouse::read_mouse::open(&api).map_err(|e| e.to_string())
+    match cli.command {
+        Command::Status => status::run(&mouse),
+        Command::Set { setting } => set::run(&mouse, setting),
+    }
 }
 
 fn fail(e: impl Display) -> ExitCode {
