@@ -7,9 +7,14 @@ edition = "2024"
 clap = { version = "4.6.6", features = ["derive"] }
 hidapi = "2.6.7"
 serde = { version = "1.0.229", features = ["derive"] }
+slint = "1.18.1"
 thiserror = "2.0.21"
 toml = "1.1.8"
+udev = "0.9.3"
 xdg = "3.0.0"
+
+[build-dependencies]
+slint-build = "1.18.1"
 
 [[bin]]
 name = "unctrl"
