@@ -18,4 +18,5 @@ slint-build = "1.18.1"
 
 [[bin]]
 name = "unctrl"
-path = "src/main.rs"
+path = "src/bin/unctrl.rs"
+
