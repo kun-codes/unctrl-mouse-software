@@ -1,0 +1,457 @@
+import {
+    MaterialWindow,
+    Switch,
+    SegmentedButton,
+    FilledButton,
+    TextButton,
+    CircularProgressIndicator,
+    VerticalDivider,
+    HorizontalDivider,
+    Slider,
+} from "@material";
+import { Palette } from "std-widgets.slint";
+import {
+    MaterialStyleMetrics,
+    MaterialTypography,
+    MaterialPalette,
+} from "@material";
+
+/*
+ * the protocol bounds stage dpi at 50..26000 in steps of 50. it mirrors
+ * DPI_MIN, DPI_MAX and DPI_STEP in gui.rs
+ */
+global DpiRange {
+    out property <int> min: 50;
+    out property <int> max: 26000;
+    out property <int> step: 50;
+    out property <int> stops: Math.round((max - min) / step);
+}
+
+global SwitchMetrics {
+    out property <length> min-width: MaterialStyleMetrics.size_52;
+    out property <length> min-height: MaterialStyleMetrics.size_32;
+}
+
+global M3Spacing {
+    out property <length> small: 8px;
+    out property <length> medium: 16px;
+    out property <length> large: 24px;
+}
+
+export struct LevelRow {
+    idx: int,
+    value: float,
+    saved-value: float,
+}
+
+component DpiRow {
+    in property <int> idx;
+    in property <float> value;
+    in property <float> saved-value;
+
+    callback value-changed(float);
+
+    property <bool> edited: (round(dpislider.value / DpiRange.step) * DpiRange.step) != root.saved-value;
+
+    VerticalLayout {
+        spacing: M3Spacing.medium;
+
+        Text {
+            text: "Level " + root.idx + ": " + (round(dpislider.value / DpiRange.step) * DpiRange.step) + " DPI";
+            font-size: MaterialTypography.title_small.font_size;
+            font-weight: MaterialTypography.title_small.font_weight;
+            color: root.edited ? MaterialPalette.tertiary : MaterialPalette.on_background;
+        }
+
+        HorizontalLayout {
+            spacing: M3Spacing.small;
+            vertical-stretch: 0;
+
+            Text {
+                text: DpiRange.min + "";
+                vertical-alignment: center;
+                color: MaterialPalette.on_surface_variant;
+                font-size: MaterialTypography.label_small.font_size;
+            }
+
+            dpislider := Slider {
+                value: root.value;
+                minimum: DpiRange.min;
+                maximum: DpiRange.max;
+                stop_count: DpiRange.stops;
+                height: 24px;
+                horizontal-stretch: 1;
+                changed value => {
+                    root.value-changed(self.value);
+                }
+            }
+
+            Text {
+                text: DpiRange.max + "";
+                vertical-alignment: center;
+                color: MaterialPalette.on_surface_variant;
+                font-size: MaterialTypography.label_small.font_size;
+            }
+        }
+    }
+}
+
+component SettingRow {
+    in property <string> label;
+    in property <bool> edited;
+    in property <length> label-width: 150px;   // clears the longest row label
+
+    HorizontalLayout {
+        spacing: M3Spacing.small;
+        Text {
+            text: root.label;
+            vertical-alignment: center;
+            min-width: root.label-width;
+            color: root.edited ? MaterialPalette.tertiary : MaterialPalette.on_background;
+        }
+
+        @children
+    }
+}
+
+export component MainWindow inherits MaterialWindow {
+    title: "UNCTRL M1";
+
+    preferred-width: 1240px;
+    preferred-height: 700px;
+
+    init => {
+        Palette.color-scheme = ColorScheme.dark;
+    }
+
+    in property <string> battery;
+    in property <string> connection;
+    in property <string> charging;
+    in property <bool> connected;
+    in property <[LevelRow]> levels;
+    in-out property <int> stage-index;
+    in-out property <int> poll-index;
+    in-out property <int> lift-index;
+    in-out property <bool> sync-checked;
+    in-out property <bool> jitter-checked;
+    in-out property <bool> sleep-checked;
+    in property <bool> dirty;
+    in property <bool> busy;
+    in property <string> busy-reason;
+    in property <bool> poll-edited;
+    in property <bool> lift-edited;
+    in property <bool> sync-edited;
+    in property <bool> jitter-edited;
+    in property <bool> sleep-edited;
+    in property <string> status-line;
+
+    callback refresh();
+    callback cancel();
+    callback apply();
+    callback poll-changed(int);
+    callback lift-changed(int);
+    callback switch-changed(int, bool);
+    callback level-changed(int, float);
+    callback level-chosen(int);
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: M3Spacing.medium;
+
+        HorizontalLayout {
+            spacing: M3Spacing.large;
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                width: 240px;
+                horizontal-stretch: 0;
+                alignment: center;
+                spacing: M3Spacing.small;
+
+                Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    width: 200px;
+                    height: 180px;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: MaterialPalette.outline_variant;
+
+                    Image {
+                        source: @image-url("icons/mouse.svg");
+                        colorize: MaterialPalette.on_surface_variant;
+                        width: 110px;
+                        height: 110px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: M3Spacing.small;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Image {
+                            source: @image-url("icons/battery_full.svg");
+                            colorize: MaterialPalette.primary;
+                            width: 26px;
+                            height: 26px;
+                            vertical-stretch: 0;
+                        }
+                    }
+
+                    Text {
+                        text: root.battery;
+                        font-size: MaterialTypography.headline_medium.font_size;
+                        color: MaterialPalette.primary;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    text: "Connection: " + root.connection;
+                    font-size: MaterialTypography.body_small.font_size;
+                    color: MaterialPalette.on_surface_variant;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: "Charging: " + root.charging;
+                    font-size: MaterialTypography.body_small.font_size;
+                    color: MaterialPalette.on_surface_variant;
+                    horizontal-alignment: center;
+                }
+            }
+
+            VerticalDivider { }
+
+            VerticalLayout {
+                vertical-stretch: 1;
+                horizontal-stretch: 2;
+                spacing: M3Spacing.small;
+
+                Text {
+                    text: "DPI levels";
+                    font-size: MaterialTypography.title_large.font_size;
+                    color: MaterialPalette.on_background;
+                }
+
+                VerticalLayout {
+                    spacing: M3Spacing.large;
+                    vertical-stretch: 1;
+                    alignment: start;
+
+                    for level_row[p] in root.levels: DpiRow {
+                        vertical-stretch: 0;
+                        idx: level_row.idx;
+                        value: level_row.value;
+                        saved-value: level_row.saved-value;
+                        value-changed(value) => {
+                            if !root.busy {
+                                root.level-changed(p, value);
+                            }
+                        }
+                    }
+                }
+            }
+
+            VerticalDivider { }
+
+            VerticalLayout {
+                width: 420px;
+                horizontal-stretch: 0;
+                spacing: M3Spacing.small;
+
+                Text {
+                    text: "Active DPI level";
+                    font-size: MaterialTypography.title_large.font_size;
+                    color: MaterialPalette.on_background;
+                }
+
+                stage-switch := SegmentedButton {
+                    items: [
+                        { text: "1" },
+                        { text: "2" },
+                        { text: "3" },
+                        { text: "4" },
+                        { text: "5" },
+                        { text: "6" },
+                    ];
+                    current-index <=> root.stage-index;
+                    index_changed(index) => {
+                        if !root.busy {
+                            root.level-chosen(index);
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Polling rate";
+                    font-size: MaterialTypography.title_large.font_size;
+                    color: root.poll-edited ? MaterialPalette.tertiary : MaterialPalette.on_background;
+                }
+
+                poll-switch := SegmentedButton {
+                    items: [
+                        { text: "125" },
+                        { text: "250" },
+                        { text: "500" },
+                        { text: "1000" },
+                    ];
+                    current-index <=> root.poll-index;
+                    index_changed(index) => {
+                        if !root.busy {
+                            root.poll-changed(index);
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Motion sync";
+                    edited: root.sync-edited;
+
+                    sync-switch := Switch {
+                        checked <=> root.sync-checked;
+                        width: SwitchMetrics.min-width;
+                        height: SwitchMetrics.min-height;
+                        checked_state_changed(checked) => {
+                            if !root.busy {
+                                root.switch-changed(0, checked);
+                            }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Lift distance";
+                    edited: root.lift-edited;
+
+                    lift-switch := SegmentedButton {
+                        items: [
+                            { text: "1mm" },
+                            { text: "2mm" },
+                        ];
+                        current-index <=> root.lift-index;
+                        index_changed(index) => {
+                            if !root.busy {
+                                root.lift-changed(index);
+                            }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Deep sleep";
+                    edited: root.sleep-edited;
+
+                    sleep-switch := Switch {
+                        checked <=> root.sleep-checked;
+                        width: SwitchMetrics.min-width;
+                        height: SwitchMetrics.min-height;
+                        checked_state_changed(checked) => {
+                            if !root.busy {
+                                root.switch-changed(2, checked);
+                            }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Jitter";
+                    edited: root.jitter-edited;
+
+                    jitter-switch := Switch {
+                        checked <=> root.jitter-checked;
+                        width: SwitchMetrics.min-width;
+                        height: SwitchMetrics.min-height;
+                        checked_state_changed(checked) => {
+                            if !root.busy {
+                                root.switch-changed(1, checked);
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    vertical-stretch: 1;
+                }
+            }
+        }
+
+        HorizontalDivider { }
+
+        HorizontalLayout {
+            spacing: M3Spacing.small;
+            height: 56px;
+
+            refresh-button := TextButton {
+                text: "Refresh";
+                enabled: !root.busy;
+                clicked => {
+                    root.refresh();
+                }
+            }
+
+            Text {
+                text: root.status-line;
+                font-size: MaterialTypography.body_small.font_size;
+                color: MaterialPalette.on_surface_variant;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+
+            cancel-button := TextButton {
+                text: "Cancel";
+                enabled: root.dirty && !root.busy;
+                clicked => {
+                    root.cancel();
+                }
+            }
+
+            apply-button := FilledButton {
+                text: "Apply";
+                enabled: root.dirty && !root.busy;
+                min-width: 140px;
+                clicked => {
+                    root.apply();
+                }
+            }
+        }
+    }
+
+    if root.busy: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: MaterialPalette.scrim.transparentize(40%);
+
+        TouchArea {
+            clicked => {}
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            spacing: M3Spacing.small;
+
+            HorizontalLayout {
+                alignment: center;
+                CircularProgressIndicator {
+                    indeterminate: true;
+                    width: 48px;
+                    height: 48px;
+                }
+            }
+
+            Text {
+                text: root.busy-reason;
+                horizontal-alignment: center;
+                font-size: MaterialTypography.body_large.font_size;
+                color: MaterialPalette.on_background;
+            }
+        }
+    }
+}
