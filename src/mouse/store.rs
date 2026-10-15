@@ -5,13 +5,13 @@ use xdg::BaseDirectories;
 const PREFIX_NAME: &str = "unctrl";
 const FILE_NAME: &str = "settings.toml";
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
 pub enum LiftOffDistance {
     MM1,
     MM2,
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
 pub struct Settings {
     pub lift_off_distance: LiftOffDistance,
     pub deep_sleep: bool,
