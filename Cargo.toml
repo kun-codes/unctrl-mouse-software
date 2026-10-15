@@ -20,3 +20,6 @@ slint-build = "1.18.1"
 name = "unctrl"
 path = "src/bin/unctrl.rs"
 
+[[bin]]
+name = "unctrl-gui"
+path = "src/bin/unctrl-gui.rs"
