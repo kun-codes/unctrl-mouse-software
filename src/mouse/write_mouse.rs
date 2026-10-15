@@ -2,7 +2,7 @@ use std::thread;
 use std::time::Duration;
 use thiserror::Error;
 
-use super::protocol::{PAYLOAD_LENGTH, checksum};
+use super::protocol::{DPI_MAX, DPI_MIN, DPI_STEP, PAYLOAD_LENGTH, checksum};
 use super::read_mouse::Mouse;
 use super::store::Settings;
 
@@ -98,7 +98,7 @@ fn divisor_of(polling_rate: u32) -> Result<u8, Error> {
 }
 
 fn dpi_code(dpi: u32) -> Result<u16, Error> {
-    if !(50..=26_000).contains(&dpi) || !dpi.is_multiple_of(50) {
+    if !(DPI_MIN..=DPI_MAX).contains(&dpi) || !dpi.is_multiple_of(DPI_STEP) {
         return Err(Error::InvalidDpi(dpi));
     }
     Ok((dpi / 50 - 1) as u16)

@@ -8,6 +8,12 @@ const REPORT_ID: u8 = 0x00;
 pub const PAYLOAD_LENGTH: usize = 32;
 pub const FRAME_LENGTH: usize = PAYLOAD_LENGTH + 1;
 
+pub const DPI_MIN: u32 = 50;
+pub const DPI_MAX: u32 = 26_000;
+pub const DPI_STEP: u32 = 50;
+
+pub const POLL_RATES_HZ: [u32; 4] = [125, 250, 500, 1000];
+
 /// replies start with these 4 bytes
 const REPLY_SIGNATURE: [u8; 4] = [0x0A, 0xAA, 0xFF, 0xDD];
 /// replies will have these 3 bytes at payload offset 8. echoes will have 0s here
